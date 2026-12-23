@@ -1,4 +1,4 @@
-#define pr_fmt(fmt) "sbpipe: " fmt
+#define pr_fmt(fmt) "sbpipe: " fmt /* Trước khi in ra log luôn thêm sbpipe để nhận biết */
 
 #include <linux/module.h>
 #include <linux/init.h>
@@ -16,7 +16,7 @@
 #include <linux/poll.h>
 #include <linux/minmax.h>
 
-#if defined(SBPIPE_BROKEN_NOLOCK) && defined(SBPIPE_BROKEN_SLEEP_LOCKED)
+#if defined(SBPIPE_BROKEN_NOLOCK) && defined(SBPIPE_BROKEN_SLEEP_LOCKED) /* Tùy chọn để tạo 1 lỗi cố ý*/
 #error "Chon toi da mot loai loi"
 #endif
 
@@ -98,10 +98,6 @@ static int sbpipe_release(struct inode *inode, struct file *filp) {
 		mutex_lock(&d->lock);
 		WRITE_ONCE(d->nwriters, d->nwriters - 1);
 		mutex_unlock(&d->lock);
-		/*
-		 * If that was the last writer, readers sleeping on an empty buffer
-		 * must wake up and return 0 (EOF). Pollers sleep on readq too.
-		 */
 		wake_up_interruptible(&d->readq);
 	}
 
@@ -133,7 +129,7 @@ static ssize_t sbpipe_read(struct file *filp, char __user *ubuf,
 			return -EAGAIN;
 		}
 
-#ifdef SBPIPE_BROKEN_SLEEP_LOCKED
+#ifdef SBPIPE_BROKEN_SLEEP_LOCKED	/* Lỗi tự tạo */
 		if (wait_event_interruptible(d->readq, sb_readable(d))) {
 			sb_unlock(d);
 			return -ERESTARTSYS;
@@ -186,7 +182,7 @@ static ssize_t sbpipe_write(struct file *filp, const char __user *ubuf,
 			return -EAGAIN;
 		}
 
-#ifdef SBPIPE_BROKEN_SLEEP_LOCKED
+#ifdef SBPIPE_BROKEN_SLEEP_LOCKED	/* Lỗi tự tạo */
 		if (wait_event_interruptible(d->writeq, sb_space(d) >= need)) {
 			sb_unlock(d);
 			return -ERESTARTSYS;
